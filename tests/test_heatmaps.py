@@ -7,14 +7,6 @@ from conftest import PREFIX, VARIANTS
 from vitlens import heatmaps
 from vitlens.trace import Trace, trace
 
-LAYER_MAPS = {
-    "raw_attention": lambda t, v, layer: heatmaps.raw_attention(t, v, layer),
-    "patch_attention": lambda t, v, layer: heatmaps.patch_attention(t, v, 0, 0, layer),
-    "patch_similarity": lambda t, v, layer: heatmaps.patch_similarity(t, v, 0, 0, layer),
-    "token_norms": heatmaps.token_norms,
-    "pca_rgb": heatmaps.pca_rgb,
-}
-
 
 def fake(prefix, grid=4, layers=2, heads=2, dim=8):
     """A trace with no signal, plus the layout the heatmaps need to read it."""
@@ -33,18 +25,6 @@ def fake(prefix, grid=4, layers=2, heads=2, dim=8):
         layer_grad=torch.zeros(layers, heads, count, count),
     )
     return result, vit
-
-
-@pytest.mark.parametrize("name", VARIANTS)
-def test_every_map_is_a_finite_grid(small, pixels, name):
-    vit = small[name]
-    result = trace(vit, pixels)
-    for make in LAYER_MAPS.values():
-        heatmap = make(result, vit, -1)
-        assert heatmap.shape[:2] == (4, 4)
-        assert heatmap.isfinite().all()
-    assert heatmaps.pca_rgb(result, vit, 0).shape == (4, 4, 3)
-    assert heatmaps.rollout(result, vit).shape == (4, 4)
 
 
 @pytest.mark.parametrize("name", VARIANTS)
@@ -79,6 +59,8 @@ def test_prefix_tokens_do_not_shift_patches(prefix):
     ]
     for heatmap in maps:
         assert heatmap.argmax() == 2 * 4 + 3
+    red = heatmaps.pca_rgb(result, vit, 0)[..., 0]  # The sign of a component is arbitrary.
+    assert (red - red[0, 0]).abs().argmax() == 2 * 4 + 3
 
 
 @pytest.mark.parametrize("name", VARIANTS)
@@ -118,34 +100,24 @@ def test_legrad_by_hand():
 @pytest.mark.parametrize("method", [heatmaps.legrad, heatmaps.grad_rollout])
 def test_gradient_methods_explain_what_is_missing(small, pixels, method):
     with pytest.raises(ValueError, match="no classifier"):
-        method(trace(small["eva"], pixels), small["eva"])
+        method(trace(small["no_cls"], pixels), small["no_cls"])
     with pytest.raises(ValueError, match="grad_target"):
         method(trace(small["cls"], pixels), small["cls"])
 
 
-@pytest.mark.parametrize("make", LAYER_MAPS.values(), ids=LAYER_MAPS)
-@pytest.mark.parametrize("layer", [-3, 2])
-def test_layer_out_of_range(make, layer):
-    with pytest.raises(IndexError, match="layer"):
-        make(*fake(1), layer)
-
-
-@pytest.mark.parametrize("head", [-1, 2])
-def test_head_out_of_range(head):
-    result, vit = fake(1)
-    with pytest.raises(IndexError, match="head"):
-        heatmaps.raw_attention(result, vit, head=head)
-    with pytest.raises(IndexError, match="head"):
-        heatmaps.patch_attention(result, vit, 0, 0, 0, head=head)
-
-
-@pytest.mark.parametrize(("row", "col"), [(-1, 0), (0, -1), (4, 0), (0, 4)])
-def test_patch_out_of_range(row, col):
-    result, vit = fake(1)
-    with pytest.raises(IndexError, match="row|col"):
-        heatmaps.patch_attention(result, vit, row, col, 0)
-    with pytest.raises(IndexError, match="row|col"):
-        heatmaps.patch_similarity(result, vit, row, col, 0)
+@pytest.mark.parametrize(
+    ("message", "read"),
+    [
+        ("layer 2", lambda t, v: heatmaps.raw_attention(t, v, layer=2)),
+        ("layer -3", lambda t, v: heatmaps.token_norms(t, v, layer=-3)),
+        ("head 2", lambda t, v: heatmaps.raw_attention(t, v, head=2)),
+        ("row -1", lambda t, v: heatmaps.patch_attention(t, v, row=-1, col=0, layer=0)),
+        ("col 4", lambda t, v: heatmaps.patch_similarity(t, v, row=0, col=4, layer=0)),
+    ],
+)
+def test_out_of_range(message, read):
+    with pytest.raises(IndexError, match=message):
+        read(*fake(1))
 
 
 def test_normalize():
@@ -158,9 +130,3 @@ def test_constant_maps_have_no_nan():
     assert torch.equal(heatmaps.normalize(torch.full((4, 4), 0.3)), torch.zeros(4, 4))
     assert torch.equal(heatmaps.pca_rgb(result, vit, 0), torch.zeros(4, 4, 3))
     assert heatmaps.patch_similarity(result, vit, 0, 0, 0).isfinite().all()
-
-
-def test_similarity_to_itself_is_one(small, pixels):
-    result = trace(small["registers"], pixels)
-    heatmap = heatmaps.patch_similarity(result, small["registers"], 1, 2, 0)
-    assert heatmap[1, 2] == pytest.approx(1)

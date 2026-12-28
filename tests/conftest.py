@@ -15,21 +15,16 @@ def build(arch="vit_base_patch16_224", **kwargs):
     for name, parameter in model.named_parameters():
         if "gamma" in name:
             torch.nn.init.ones_(parameter)
-    return ViT(ModelSpec("small", "Small", arch, SMALL["img_size"], "test"), model, "cpu")
+    return ViT(ModelSpec("small", "Small", arch, SMALL["img_size"]), model, "cpu")
 
 
 VARIANTS = {
     "cls": {"num_classes": 10},
     "registers": {"num_classes": 10, "reg_tokens": 4, "no_embed_class": True, "init_values": 1.0},
     "no_cls": {"num_classes": 0, "class_token": False, "global_pool": "map"},
-    "eva": {"arch": "vit_base_patch16_dinov3", "num_classes": 0},
-    "eva_classifier": {
-        "arch": "vit_base_patch16_dinov3",
-        "num_classes": 10,
-        "global_pool": "token",
-    },
+    "eva": {"arch": "vit_base_patch16_dinov3", "num_classes": 10, "global_pool": "token"},
 }
-PREFIX = {"cls": 1, "registers": 5, "no_cls": 0, "eva": 5, "eva_classifier": 5}
+PREFIX = {"cls": 1, "registers": 5, "no_cls": 0, "eva": 5}
 
 
 @pytest.fixture(scope="session")

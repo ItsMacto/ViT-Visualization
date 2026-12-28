@@ -85,11 +85,9 @@ def _capture(vit: ViT) -> Iterator[tuple[list[torch.Tensor], list[torch.Tensor]]
 def _layer_grads(
     vit: ViT, attention: list[torch.Tensor], tokens: list[torch.Tensor], target: int
 ) -> list[torch.Tensor]:
-    model = vit.model
     grads = []
     for weights, output in zip(attention, tokens, strict=True):
-        # timm applies either `norm` or `fc_norm`; the other is an identity.
-        logit = model.head(model.fc_norm(model.norm(output.mean(dim=1))))[0, target]
+        logit = vit.model.head(vit.model.norm(output.mean(dim=1)))[0, target]
         grads += torch.autograd.grad(logit, weights, retain_graph=True)
     return grads
 

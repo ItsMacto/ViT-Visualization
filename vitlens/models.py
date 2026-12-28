@@ -2,7 +2,6 @@
 
 from dataclasses import dataclass
 
-import numpy as np
 import timm
 import torch
 from PIL import Image, ImageOps
@@ -16,32 +15,23 @@ class ModelSpec:
     name: str
     timm_id: str
     image_size: int
-    family: str
 
 
 MODELS = {
     spec.key: spec
     for spec in (
-        ModelSpec("vit", "ViT", "vit_base_patch16_224.augreg2_in21k_ft_in1k", 224, "supervised"),
-        ModelSpec("deit3", "DeiT III", "deit3_base_patch16_224.fb_in1k", 224, "supervised"),
+        ModelSpec("vit", "ViT", "vit_base_patch16_224.augreg2_in21k_ft_in1k", 224),
+        ModelSpec("deit3", "DeiT III", "deit3_base_patch16_224.fb_in1k", 224),
         ModelSpec(
-            "clip",
-            "CLIP (ImageNet fine-tuned)",
-            "vit_base_patch16_clip_224.laion2b_ft_in1k",
-            224,
-            "image-text",
+            "clip", "CLIP (ImageNet fine-tuned)", "vit_base_patch16_clip_224.laion2b_ft_in1k", 224
         ),
-        ModelSpec("siglip2", "SigLIP 2", "vit_base_patch16_siglip_224.v2_webli", 224, "image-text"),
-        ModelSpec("dino", "DINO", "vit_base_patch16_224.dino", 224, "self-supervised"),
-        ModelSpec("dinov2", "DINOv2-L", "vit_large_patch14_dinov2.lvd142m", 336, "self-supervised"),
+        ModelSpec("siglip2", "SigLIP 2", "vit_base_patch16_siglip_224.v2_webli", 224),
+        ModelSpec("dino", "DINO", "vit_base_patch16_224.dino", 224),
+        ModelSpec("dinov2", "DINOv2-L", "vit_large_patch14_dinov2.lvd142m", 336),
         ModelSpec(
-            "dinov2_reg",
-            "DINOv2-L + registers",
-            "vit_large_patch14_reg4_dinov2.lvd142m",
-            336,
-            "self-supervised",
+            "dinov2_reg", "DINOv2-L + registers", "vit_large_patch14_reg4_dinov2.lvd142m", 336
         ),
-        ModelSpec("dinov3", "DINOv3", "vit_base_patch16_dinov3.lvd1689m", 384, "self-supervised"),
+        ModelSpec("dinov3", "DINOv3", "vit_base_patch16_dinov3.lvd1689m", 384),
     )
 }
 
@@ -92,9 +82,6 @@ def square_crop(image: Image.Image) -> Image.Image:
 
 
 def _to_rgb(image: Image.Image) -> Image.Image:
-    if image.mode.startswith("I;16"):
-        # Pillow clips 16-bit values to 255 instead of scaling them.
-        image = Image.fromarray((np.asarray(image) // 256).astype(np.uint8))
     if image.has_transparency_data:
         image = image.convert("RGBA")
         white = Image.new("RGBA", image.size, "white")

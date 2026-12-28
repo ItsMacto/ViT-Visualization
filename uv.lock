@@ -1317,7 +1317,6 @@ version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "matplotlib" },
-    { name = "numpy" },
     { name = "pillow" },
     { name = "timm" },
     { name = "torch" },
@@ -1332,7 +1331,6 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "matplotlib", specifier = ">=3.9" },
-    { name = "numpy", specifier = ">=2.0" },
     { name = "pillow", specifier = ">=11.0" },
     { name = "timm", specifier = ">=1.0.20,<1.1" },
     { name = "torch", specifier = ">=2.6" },

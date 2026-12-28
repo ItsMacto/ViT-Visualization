@@ -32,4 +32,7 @@ raw_attention(result, vit)  # [14, 14]
 legrad(result, vit)  # [14, 14]
 ```
 
-Sample image credits are in [samples/README.md](samples/README.md).
+## Licence
+
+The code is [MIT](LICENSE). The sample images are CC0, as listed in
+[samples/README.md](samples/README.md).

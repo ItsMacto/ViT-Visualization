@@ -4,7 +4,7 @@ import { cellAt } from './views.js';
 const TEMPLATE = document.createElement('template');
 TEMPLATE.innerHTML = `
   <div class="strip">
-    <canvas role="img"></canvas>
+    <canvas aria-hidden="true"></canvas>
     <div class="numbers"><span class="min"></span><span class="max"></span></div>
     <p></p>
   </div>`;
@@ -24,9 +24,7 @@ export class Strip {
 
     const sorted = [...map.values].sort((a, b) => a - b);
     const median = sorted[Math.floor(sorted.length / 2)];
-    const summary = `One line per patch. Median ${formatValue(median)}, maximum ${formatValue(sorted.at(-1))}.`;
-    this.element.querySelector('p').textContent = summary;
-    this.canvas.ariaLabel = summary;
+    this.element.querySelector('p').textContent = `One line per patch. Median ${formatValue(median)}, maximum ${formatValue(sorted.at(-1))}.`;
     this.element.querySelector('.min').textContent = formatValue(range.min);
     this.element.querySelector('.max').textContent = formatValue(range.max);
 

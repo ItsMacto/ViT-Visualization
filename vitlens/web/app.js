@@ -83,7 +83,6 @@ function multiplesSection() {
 
 function drawScales() {
   const panels = allPanels().filter((panel) => panel.map?.values);
-  if (!panels.length) return;
   const shared = state.sharedScale ? union(panels.map((panel) => panel.ownRange)) : null;
   for (const panel of panels) {
     if (JSON.stringify(shared) === JSON.stringify(panel.sharedRange)) continue;

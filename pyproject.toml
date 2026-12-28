@@ -15,7 +15,7 @@ dependencies = [
 
 [dependency-groups]
 dev = ["pytest>=8.3"]
-experiments = ["h5py>=3.12"]
+experiments = ["h5py>=3.12", "numpy>=2.0"]
 
 [build-system]
 requires = ["hatchling"]

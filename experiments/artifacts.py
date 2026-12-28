@@ -271,11 +271,11 @@ def _to_json(value):
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--raw", type=Path, required=True, help="folder for the measurements")
-    parser.add_argument("--output", type=Path, default=RESULT)
     args = parser.parse_args()
     collect(args.raw, list(MODELS))
     summary = _to_json(summarise(args.raw, list(MODELS)))
-    args.output.write_text(json.dumps(summary) + "\n")
+    RESULT.parent.mkdir(exist_ok=True)
+    RESULT.write_text(json.dumps(summary) + "\n")
 
 
 if __name__ == "__main__":

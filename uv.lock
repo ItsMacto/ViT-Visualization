@@ -1372,6 +1372,7 @@ dev = [
 ]
 experiments = [
     { name = "h5py" },
+    { name = "numpy" },
 ]
 
 [package.metadata]
@@ -1385,4 +1386,7 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [{ name = "pytest", specifier = ">=8.3" }]
-experiments = [{ name = "h5py", specifier = ">=3.12" }]
+experiments = [
+    { name = "h5py", specifier = ">=3.12" },
+    { name = "numpy", specifier = ">=2.0" },
+]

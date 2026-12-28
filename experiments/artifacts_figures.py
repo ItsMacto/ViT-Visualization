@@ -38,7 +38,7 @@ def draw_depth(result: dict) -> plt.Figure:
     axes[1, 1].text(0, 2.15, "outliers lie above 2x", color=MUTED, fontsize=9)
     _title(
         fig,
-        "Five of eight models grow a few patches with outsized norms",
+        "Largest patch norm by block",
         f"How the largest patch in a photo compares with the model's typical patch at each block. "
         f"Line: median of {result['photos']} photos. Band: middle 80%.\n"
         "Rates are the share of patches above 2x at the second-to-last block, with 95% intervals.",
@@ -114,7 +114,7 @@ def draw_places(result: dict) -> plt.Figure:
     fig.text(0.35, 0.051, "Images with an outlier here", ha="right", va="center", color=MUTED)
     _title(
         fig,
-        "Outliers follow flat background, except in SigLIP 2, where they never move",
+        "Where outlier patches sit",
         "Orange patches have a norm above 2x the model's median at the second-to-last block.",
     )
     return fig

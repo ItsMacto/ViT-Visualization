@@ -45,9 +45,9 @@ def grad_rollout(trace: Trace, vit: ViT) -> torch.Tensor:
 def legrad(trace: Trace, vit: ViT) -> torch.Tensor:
     """LeGrad (arXiv 2404.03214): positive attention gradients averaged over all layers.
 
-    Implements equations 7 and 8. Two differences from the text: each layer's score uses the
-    model's own pooling and final norm where equation 3 averages all tokens, and the min-max
-    scaling of equation 9 is left to `normalize`.
+    Implements equations 3, 7 and 8, scoring each layer from the mean of all its tokens, CLS and
+    registers included, as the authors' code does. That code defaults to the last two layers; all
+    layers are used here, as in the paper. The min-max scaling of equation 9 is left to `normalize`.
     """
     grad = _require_grad(trace.layer_grad, vit)
     return _to_grid(grad.clamp(min=0).mean(dim=(0, 1, 2)), vit)

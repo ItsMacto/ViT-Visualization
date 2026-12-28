@@ -17,8 +17,9 @@ class Trace:
     tokens: block outputs [layers, tokens, dim], before the model's final norm.
     logits: [classes], or None for a model without a classifier.
     attention_grad: gradient of the target logit with respect to `attention`.
-    layer_grad: like `attention_grad`, but layer l is differentiated against the logit obtained
-        by applying the final norm and classifier directly to the output of block l.
+    layer_grad: like `attention_grad`, but layer l is differentiated against LeGrad's score for
+        that layer: the mean of all block l output tokens, passed through the final norm and
+        classifier.
     """
 
     attention: torch.Tensor
@@ -84,9 +85,11 @@ def _capture(vit: ViT) -> Iterator[tuple[list[torch.Tensor], list[torch.Tensor]]
 def _layer_grads(
     vit: ViT, attention: list[torch.Tensor], tokens: list[torch.Tensor], target: int
 ) -> list[torch.Tensor]:
+    model = vit.model
     grads = []
     for weights, output in zip(attention, tokens, strict=True):
-        logit = vit.model.forward_head(vit.model.norm(output))[0, target]
+        # timm applies either `norm` or `fc_norm`; the other is an identity.
+        logit = model.head(model.fc_norm(model.norm(output.mean(dim=1))))[0, target]
         grads += torch.autograd.grad(logit, weights, retain_graph=True)
     return grads
 

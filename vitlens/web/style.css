@@ -13,6 +13,7 @@
   --ink: #141414;
   --ink-soft: #3f3f3f;
   --focus: #0037d1;
+  --marker: #1fe0f5;
   color-scheme: light;
 }
 
@@ -53,7 +54,6 @@ button[aria-pressed='true'] { background: var(--ink); color: #fff; }
 .upload:focus-within,
 .options input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 2px; }
 
-/* Image source */
 #reference { display: block; width: 100%; aspect-ratio: 1; margin-top: 10px; background: var(--well); }
 .images { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
 #thumbs { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -64,7 +64,6 @@ button[aria-pressed='true'] { background: var(--ink); color: #fff; }
 .upload input::file-selector-button { cursor: pointer; }
 #image-status:not(:empty) { margin-top: 8px; font-weight: 600; }
 
-/* Controls */
 .controls { display: grid; gap: 16px; align-content: start; }
 legend, .field label { padding: 0; font-weight: 600; }
 .field { display: grid; grid-template-columns: 1fr auto; row-gap: 4px; }
@@ -85,7 +84,6 @@ legend, .field label { padding: 0; font-weight: 600; }
 .options input:checked + span { background: var(--ink); color: #fff; }
 fieldset:disabled .options, .field input:disabled, .check input:disabled { opacity: 0.4; pointer-events: none; }
 
-/* Stage */
 main > header { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px 16px; margin-bottom: 18px; }
 nav { display: flex; gap: 4px; }
 .heading { grid-column: 1 / -1; grid-row: 2; }
@@ -128,7 +126,7 @@ nav { display: flex; gap: 4px; }
 
 .scale { margin-top: 4px; }
 .bar { position: relative; height: 6px; }
-.bar i { position: absolute; top: -3px; bottom: -3px; width: 6px; margin-left: -3px; border: 2px solid #000; background: #1fe0f5; }
+.bar i { position: absolute; top: -3px; bottom: -3px; width: 6px; margin-left: -3px; border: 2px solid #000; background: var(--marker); }
 .numbers { display: flex; min-height: 16px; justify-content: space-between; margin-top: 3px; color: var(--ink-soft); font-size: 13px; line-height: 16px; }
 .numbers output { color: var(--ink); font-weight: 700; }
 .clipped { color: var(--ink-soft); font-size: 13px; line-height: 16px; }
@@ -159,7 +157,6 @@ nav { display: flex; gap: 4px; }
   #stage.all { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 10px; }
   #stage.registers { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 
-  /* Settings stay in reach of the thumb while the panels scroll. */
   .controls {
     position: sticky; bottom: 0; z-index: 1; order: 1;
     grid-template-columns: 1fr 1fr; gap: 10px 16px;

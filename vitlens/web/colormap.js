@@ -1,4 +1,4 @@
-// matplotlib's magma, 256 RGB steps as hex. Perceptually uniform, dark to light.
+// matplotlib's magma as 256 RGB hex steps.
 const MAGMA =
   '00000401000501010601010802010902020b02020d03030f03031204041405041606051806051a07061c08071e090720' +
   '0a08220b09240c09260d0a290e0b2b100b2d110c2f120d31130d34140e36150e38160f3b180f3d19103f1a10421c1044' +
@@ -17,55 +17,36 @@ const MAGMA =
   'fec488fec68afec88cfeca8dfecc8ffecd90fecf92fed194fed395fed597fed799fed89afdda9cfddc9efddea0fde0a1' +
   'fde2a3fde3a5fde5a7fde7a9fde9aafdebacfcecaefceeb0fcf0b2fcf2b4fcf4b6fcf6b8fcf7b9fcf9bbfcfbbdfcfdbf';
 
-const LUT = Uint8Array.from(MAGMA.match(/../g), (hex) => parseInt(hex, 16));
+export const LUT = Uint8Array.from(MAGMA.match(/../g), (hex) => parseInt(hex, 16));
+
+export const MARKER = getComputedStyle(document.documentElement).getPropertyValue('--marker');
 
 export const GRADIENT = `linear-gradient(to right, ${Array.from({ length: 17 }, (_, i) => {
   const at = Math.min(i * 16, 255) * 3;
   return `rgb(${LUT[at]} ${LUT[at + 1]} ${LUT[at + 2]})`;
 }).join(', ')})`;
 
-export function rangeOf(values) {
-  let min = Infinity;
-  let max = -Infinity;
-  for (const value of values) {
-    if (value < min) min = value;
-    if (value > max) max = value;
-  }
-  return { min, max };
-}
+export const fullRange = (values) => ({ min: Math.min(...values), max: Math.max(...values) });
 
-/** The range without the brightest 5%, unless that leaves nothing to show. */
 export function clippedRange(values) {
-  const sorted = Float64Array.from(values).sort();
+  const sorted = [...values].sort((a, b) => a - b);
+  const min = sorted[0];
   const max = sorted[Math.ceil(sorted.length * 0.95) - 1];
-  return max > sorted[0] ? { min: sorted[0], max } : rangeOf(values);
+  return max > min ? { min, max } : fullRange(values);
 }
 
-/** Position of a value in a range, clamped to 0..1. A constant range maps to 0. */
+export const union = (ranges) => ({
+  min: Math.min(...ranges.map((range) => range.min)),
+  max: Math.max(...ranges.map((range) => range.max)),
+});
+
+/** Position in the range from 0 to 1, or 0 if the range is a single value. */
 export function normalise(value, { min, max }) {
   return max > min ? Math.min(1, Math.max(0, (value - min) / (max - min))) : 0;
 }
 
-/** Paints a map (scalar `values` or 0..1 `rgb`) at one pixel per patch. */
-export function paintMap(canvas, map, range) {
-  canvas.width = canvas.height = map.grid;
-  const context = canvas.getContext('2d');
-  const image = context.createImageData(map.grid, map.grid);
-  for (let i = 0; i < map.grid * map.grid; i++) {
-    if (map.rgb) {
-      for (let c = 0; c < 3; c++) image.data[i * 4 + c] = map.rgb[i * 3 + c] * 255;
-    } else {
-      const at = Math.round(normalise(map.values[i], range) * 255) * 3;
-      for (let c = 0; c < 3; c++) image.data[i * 4 + c] = LUT[at + c];
-    }
-    image.data[i * 4 + 3] = 255;
-  }
-  context.putImageData(image, 0, 0);
-}
-
 export function formatValue(value) {
-  if (value === 0) return '0';
   const size = Math.abs(value);
-  if (size < 0.001) return value.toExponential(1);
+  if (size > 0 && size < 0.001) return value.toExponential(1);
   return value.toFixed(size >= 100 ? 0 : size >= 10 ? 1 : size >= 0.1 ? 2 : 4);
 }

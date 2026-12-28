@@ -43,7 +43,8 @@ def test_last_layer_map_matches_direct_indexing(small, pixels, name):
 @pytest.mark.parametrize("prefix", [0, 1, 5])
 def test_prefix_tokens_do_not_shift_patches(prefix):
     result, vit = fake(prefix)
-    target = prefix + 2 * 4 + 3  # Row 2, column 3.
+    row, col = 2, 3
+    target = prefix + row * 4 + col
     result.attention[..., target] = 1
     result.attention_grad[..., target] = 1
     result.layer_grad[..., target] = 1
@@ -54,13 +55,13 @@ def test_prefix_tokens_do_not_shift_patches(prefix):
         heatmaps.grad_rollout(result, vit),
         heatmaps.legrad(result, vit),
         heatmaps.patch_attention(result, vit, 0, 0, 0),
-        heatmaps.patch_similarity(result, vit, 2, 3, 0),
+        heatmaps.patch_similarity(result, vit, row, col, 0),
         heatmaps.token_norms(result, vit, 0),
     ]
     for heatmap in maps:
-        assert heatmap.argmax() == 2 * 4 + 3
-    red = heatmaps.pca_rgb(result, vit, 0)[..., 0]  # The sign of a component is arbitrary.
-    assert (red - red[0, 0]).abs().argmax() == 2 * 4 + 3
+        assert divmod(heatmap.argmax().item(), 4) == (row, col)
+    red = heatmaps.pca_rgb(result, vit, 0)[..., 0]
+    assert divmod((red - red[0, 0]).abs().argmax().item(), 4) == (row, col)
 
 
 @pytest.mark.parametrize("name", VARIANTS)
@@ -68,33 +69,37 @@ def test_patch_position_in_the_image_reaches_the_same_cell(small, name):
     vit = small[name]
     images = torch.zeros(1, 3, 64, 64)
     before = trace(vit, images).tokens[0]
-    images[:, :, 32:48, 48:64] = 3  # Row 2, column 3.
+    images[:, :, 32:48, 48:64] = 3
     after = trace(vit, images).tokens[0]
     change = (after - before).norm(dim=-1)[vit.num_prefix :]
-    assert change.argmax() == 2 * 4 + 3
+    assert divmod(change.argmax().item(), 4) == (2, 3)
 
 
 def test_rollout_by_hand():
     result, vit = fake(1, grid=1, heads=1)
-    result.attention[:] = torch.tensor([[0.5, 0.5], [0.2, 0.8]])
-    mixed = torch.tensor([[0.75, 0.25], [0.1, 0.9]])
-    assert heatmaps.rollout(result, vit).item() == pytest.approx((mixed @ mixed)[0, 1].item())
+    result.attention[0] = torch.tensor([[0.5, 0.5], [0.2, 0.8]])
+    result.attention[1] = torch.tensor([[0.9, 0.1], [0.6, 0.4]])
+    first = torch.tensor([[0.75, 0.25], [0.1, 0.9]])
+    second = torch.tensor([[0.95, 0.05], [0.3, 0.7]])
+    assert heatmaps.rollout(result, vit).item() == pytest.approx((second @ first)[0, 1].item())
 
 
 def test_grad_rollout_by_hand():
     result, vit = fake(1, grid=1, heads=2)
     result.attention[:] = 0.5
-    result.attention_grad[:, 0] = 2
-    result.attention_grad[:, 1] = -2  # Clamped away before the head average.
-    step = torch.eye(2) + torch.full((2, 2), 0.5)
-    assert heatmaps.grad_rollout(result, vit).item() == pytest.approx((step @ step)[0, 1].item())
+    result.attention_grad[0, 0] = torch.tensor([[0.0, 4.0], [0.0, 0.0]])
+    result.attention_grad[1, 0] = torch.tensor([[4.0, 0.0], [0.0, 0.0]])
+    result.attention_grad[:, 1] = -2
+    first = torch.tensor([[1.0, 1.0], [0.0, 1.0]])
+    second = torch.tensor([[2.0, 0.0], [0.0, 1.0]])
+    assert heatmaps.grad_rollout(result, vit).item() == (second @ first)[0, 1].item()
 
 
 def test_legrad_by_hand():
     result, vit = fake(1, grid=1, heads=2)
     result.layer_grad[0, 0] = torch.tensor([[1.0, 3.0], [0.0, -9.0]])
-    # 3 over 2 heads and 2 queries, then averaged over 2 layers.
-    assert heatmaps.legrad(result, vit).item() == pytest.approx(3 / 4 / 2)
+    layers, heads, queries = 2, 2, 2
+    assert heatmaps.legrad(result, vit).item() == pytest.approx(3 / (layers * heads * queries))
 
 
 @pytest.mark.parametrize("method", [heatmaps.legrad, heatmaps.grad_rollout])

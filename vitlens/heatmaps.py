@@ -1,8 +1,6 @@
 """Turn a trace into [grid, grid] maps over image patches.
 
-Maps are returned unscaled; use `normalize` before display. "The model's summary" below means the
-CLS query, or the mean over patch queries for models without a CLS token. A layer, head, row or
-column out of range raises IndexError; only layers may be negative, counting from the end.
+Attention is read from the CLS token, or averaged over all patches in models without one.
 """
 
 import torch
@@ -13,42 +11,30 @@ from vitlens.trace import Trace
 
 
 def raw_attention(trace: Trace, vit: ViT, layer: int = -1, head: int | None = None) -> torch.Tensor:
-    """Attention from the model's summary to each patch, for one head or the head average."""
-    return _summary_to_patches(_layer_attention(trace, layer, head), vit)
+    """Attention to each patch in one layer, averaged over heads unless one is given."""
+    return _read_out(_layer_attention(trace, layer, head), vit)
 
 
 def rollout(trace: Trace, vit: ViT) -> torch.Tensor:
-    """Attention rollout (arXiv 2005.00928): attention multiplied through all layers.
-
-    Heads are averaged and the residual connection counts for half of each layer.
-    """
+    """Attention rollout (arXiv 2005.00928)."""
     identity = torch.eye(trace.attention.shape[-1])
     flow = identity
     for attention in trace.attention.mean(dim=1):
         flow = (attention + identity) / 2 @ flow
-    return _summary_to_patches(flow, vit)
+    return _read_out(flow, vit)
 
 
 def grad_rollout(trace: Trace, vit: ViT) -> torch.Tensor:
-    """Gradient-weighted rollout, the self-attention rule of Chefer et al. (arXiv 2103.15679).
-
-    Implements equations 5 and 6: R = R + mean_heads(relu(grad * attention)) @ R. The paper reads
-    out the CLS row; the mean over patch rows for models without CLS is our extension.
-    """
+    """Gradient-weighted rollout by Chefer et al. (arXiv 2103.15679, equations 5 and 6)."""
     grad = _require_grad(trace.attention_grad, vit)
     relevance = torch.eye(trace.attention.shape[-1])
     for weighted in (grad * trace.attention).clamp(min=0).mean(dim=1):
         relevance = relevance + weighted @ relevance
-    return _summary_to_patches(relevance, vit)
+    return _read_out(relevance, vit)
 
 
 def legrad(trace: Trace, vit: ViT) -> torch.Tensor:
-    """LeGrad (arXiv 2404.03214): positive attention gradients averaged over all layers.
-
-    Implements equations 3, 7 and 8, scoring each layer from the mean of all its tokens, CLS and
-    registers included, as the authors' code does. That code defaults to the last two layers; all
-    layers are used here, as in the paper. The min-max scaling of equation 9 is left to `normalize`.
-    """
+    """LeGrad (arXiv 2404.03214) over all layers; the authors' code defaults to the last two."""
     grad = _require_grad(trace.layer_grad, vit)
     return _to_grid(grad.clamp(min=0).mean(dim=(0, 1, 2)), vit)
 
@@ -73,10 +59,7 @@ def token_norms(trace: Trace, vit: ViT, layer: int) -> torch.Tensor:
 
 
 def pca_rgb(trace: Trace, vit: ViT, layer: int) -> torch.Tensor:
-    """First three principal components of the patch tokens as RGB in [0, 1], [grid, grid, 3].
-
-    Components are fitted per image, so colours are not comparable between images or models.
-    """
+    """First three principal components of this image's patches as colours, [grid, grid, 3]."""
     patches = _patch_tokens(trace, vit, layer)
     patches = patches - patches.mean(dim=0)
     _, _, components = torch.linalg.svd(patches, full_matrices=False)
@@ -92,13 +75,11 @@ def normalize(heatmap: torch.Tensor) -> torch.Tensor:
     return (heatmap - low) / (high - low)
 
 
-def _summary_to_patches(matrix: torch.Tensor, vit: ViT) -> torch.Tensor:
-    """Read the summary row from a [queries, keys] matrix."""
+def _read_out(matrix: torch.Tensor, vit: ViT) -> torch.Tensor:
     return _to_grid(matrix[0] if vit.has_cls else matrix[vit.num_prefix :].mean(dim=0), vit)
 
 
 def _to_grid(values: torch.Tensor, vit: ViT) -> torch.Tensor:
-    """Drop prefix positions from a per-token vector and lay the patches out as an image."""
     return values[vit.num_prefix :].reshape(vit.grid, vit.grid)
 
 

@@ -1,6 +1,7 @@
 import pytest
+import torch
 from conftest import PREFIX, VARIANTS
-from PIL import Image
+from PIL import ExifTags, Image
 
 from vitlens.models import load, square_crop
 
@@ -35,7 +36,7 @@ def test_square_crop_takes_the_centre():
 def test_square_crop_applies_exif_rotation_once():
     image = Image.new("RGB", (40, 40), "red")
     image.paste("blue", (0, 0, 40, 20))
-    image.getexif()[0x0112] = 6  # Rotate 90 degrees clockwise to display.
+    image.getexif()[ExifTags.Base.Orientation] = 6
     crop = square_crop(image)
     assert crop.getpixel((35, 20)) == (0, 0, 255)
     assert crop.getpixel((5, 20)) == (255, 0, 0)
@@ -44,6 +45,17 @@ def test_square_crop_applies_exif_rotation_once():
 
 def test_transparency_becomes_white():
     assert square_crop(Image.new("RGBA", (4, 4), (0, 0, 0, 0))).getpixel((0, 0)) == (255, 255, 255)
+
+
+def test_sixteen_bit_greyscale_keeps_its_range():
+    assert square_crop(Image.new("I;16", (4, 4), 32768)).getpixel((0, 0)) == (128, 128, 128)
+
+
+def test_preprocess_normalises_colours(small):
+    vit = small["eva"]
+    mean, std = (torch.tensor(vit.model.pretrained_cfg[key]) for key in ("mean", "std"))
+    pixels = vit.preprocess(Image.new("RGB", (64, 64), "white"))
+    assert torch.allclose(pixels[0, :, 0, 0], (1 - mean) / std)
 
 
 def test_load_rejects_unknown_key():

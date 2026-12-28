@@ -37,16 +37,13 @@ MODELS = {
 
 
 class ViT:
-    """A timm VisionTransformer or Eva with its token layout.
-
-    Tokens are ordered CLS (if any), registers (if any), then `grid * grid` patches row by row.
-    Fused attention is switched off so that attention weights can be read.
-    """
+    """A timm model whose tokens are ordered CLS, registers, then patches row by row."""
 
     def __init__(self, spec: ModelSpec, model: nn.Module, device: str | torch.device):
         self.spec = spec
         self.device = torch.device(device)
         self.model = model.eval().requires_grad_(False).to(self.device)
+        # Fused attention never exposes its weights.
         for block in self.model.blocks:
             block.attn.fused_attn = False
         self.grid: int = model.patch_embed.grid_size[0]
@@ -56,7 +53,7 @@ class ViT:
         self.has_classifier: bool = model.num_classes > 0
 
     def preprocess(self, image: Image.Image) -> torch.Tensor:
-        """Square-crop, resize and normalise to [1, 3, image_size, image_size]."""
+        """Return model input of shape [1, 3, image_size, image_size]."""
         size = self.spec.image_size
         resized = square_crop(image).resize((size, size), Image.Resampling.BICUBIC)
         config = self.model.pretrained_cfg
@@ -82,6 +79,9 @@ def square_crop(image: Image.Image) -> Image.Image:
 
 
 def _to_rgb(image: Image.Image) -> Image.Image:
+    if image.mode.startswith("I;16"):
+        # Pillow clips 16-bit values at 255 instead of scaling them.
+        image = image.point(lambda value: value / 256).convert("L")
     if image.has_transparency_data:
         image = image.convert("RGBA")
         white = Image.new("RGBA", image.size, "white")

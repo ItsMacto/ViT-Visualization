@@ -9,8 +9,7 @@ from vitlens.trace import trace
 
 pytestmark = pytest.mark.slow
 
-# (grid, prefix tokens, layers, heads), from the published architectures.
-LAYOUT = {
+GRID_PREFIX_LAYERS_HEADS = {
     "vit": (14, 1, 12, 12),
     "deit3": (14, 1, 12, 12),
     "clip": (14, 1, 12, 12),
@@ -32,7 +31,7 @@ def scene():
 def test_pretrained_model(key):
     vit = load(key)
     pixels = vit.preprocess(scene())
-    grid, prefix, layers, heads = LAYOUT[key]
+    grid, prefix, layers, heads = GRID_PREFIX_LAYERS_HEADS[key]
     assert (vit.grid, vit.num_prefix) == (grid, prefix)
 
     spec = vit.spec
@@ -51,11 +50,10 @@ def test_pretrained_model(key):
         captured = vit.model.norm(result.tokens[-1:].to(vit.device))
     assert (captured - expected).norm() / expected.norm() < 1e-3
 
-    # Repaint one patch: the matching token must change the most.
     row, col, patch = 3, 9, spec.image_size // grid
-    changed = pixels.clone()
-    changed[:, :, row * patch : (row + 1) * patch, col * patch : (col + 1) * patch] = 2
-    change = (trace(vit, changed).tokens[0] - result.tokens[0]).norm(dim=-1)[prefix:]
+    repainted = pixels.clone()
+    repainted[:, :, row * patch : (row + 1) * patch, col * patch : (col + 1) * patch] = 2
+    change = (trace(vit, repainted).tokens[0] - result.tokens[0]).norm(dim=-1)[prefix:]
     assert divmod(change.argmax().item(), grid) == (row, col)
 
     if vit.has_classifier:

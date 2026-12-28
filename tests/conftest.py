@@ -11,7 +11,7 @@ def build(arch="vit_base_patch16_224", **kwargs):
     """A small randomly initialised timm model wrapped as a ViT, on the CPU."""
     torch.manual_seed(0)
     model = timm.create_model(arch, pretrained=False, **{**SMALL, **kwargs})
-    # Layer scale starts near zero, which would hide the blocks' effect on the output.
+    # Layer scale starts near zero, which would hide the effect of attention.
     for name, parameter in model.named_parameters():
         if "gamma" in name:
             torch.nn.init.ones_(parameter)

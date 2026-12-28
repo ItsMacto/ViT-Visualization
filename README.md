@@ -1,38 +1,46 @@
 # vitlens
 
-See what different vision transformers look at, side by side.
+A small tool for seeing what different vision transformers look at in the same image.
 
 ![Last-layer attention for eight models on five images](assets/contact_sheet.png)
 
-Last-layer attention from the CLS token to each patch, averaged over heads. SigLIP 2 has no CLS
-token, so its column averages over all patches. Each map is scaled to its own range.
+Each square shows how much attention the model's CLS token pays to each part of the image in the last
+layer. SigLIP 2 has no CLS token, so its column is the average over all patches. Colours are scaled
+separately for each square.
 
-## Use
+## Running it
 
-Needs [uv](https://docs.astral.sh/uv/). Weights are downloaded from Hugging Face on first use, about
-4 GB for all eight models.
+You need [uv](https://docs.astral.sh/uv/). This redraws the picture above, and downloads about 4 GB of
+model weights the first time:
 
 ```bash
-uv run python scripts/contact_sheet.py  # redraw the figure above
-uv run pytest                           # fast tests, no downloads
-uv run pytest -m slow                   # check all eight pretrained models
+uv run python scripts/contact_sheet.py
 ```
+
+To look at one image yourself:
 
 ```python
 from PIL import Image
 
-from vitlens.heatmaps import legrad, raw_attention
+from vitlens.heatmaps import raw_attention
 from vitlens.models import load
 from vitlens.trace import trace
 
-vit = load("deit3")
+vit = load("dinov3")
 pixels = vit.preprocess(Image.open("samples/corgi.jpg"))
-result = trace(vit, pixels, grad_target=263)  # ImageNet class: Pembroke corgi
-raw_attention(result, vit)  # [14, 14]
-legrad(result, vit)  # [14, 14]
+heatmap = raw_attention(trace(vit, pixels), vit)
 ```
+
+`uv run pytest` runs the quick tests. `uv run pytest -m slow` checks the real models.
 
 ## Licence
 
-The code is [MIT](LICENSE). The sample images are CC0, as listed in
-[samples/README.md](samples/README.md).
+The code is [MIT](LICENSE). The sample images are CC0:
+[balloon](https://commons.wikimedia.org/wiki/File:Red_and_orange_hot_air_balloon_(Unsplash).jpg) by
+Aaron Burden,
+[bicycle](https://commons.wikimedia.org/wiki/File:Old_Bicycle_meets_Designer_(Unsplash).jpg) by Sagar
+Rana, and
+[corgi](https://www.rawpixel.com/image/5923634/photo-image-background-public-domain-dog),
+[geese](https://www.rawpixel.com/image/5938818/geese-and-duck-lake) and
+[sailboat](https://www.rawpixel.com/image/5905788/photo-image-background-public-domain-ocean) from
+rawpixel, listed as CC0 by Openverse.

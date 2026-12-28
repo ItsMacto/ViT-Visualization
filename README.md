@@ -10,8 +10,15 @@ separately for each square.
 
 ## Running it
 
-You need [uv](https://docs.astral.sh/uv/). This redraws the picture above, and downloads about 4 GB of
-model weights the first time:
+You need [uv](https://docs.astral.sh/uv/). The model weights, about 4 GB, download the first time.
+
+To compare the models in your browser, run this and open http://127.0.0.1:8000:
+
+```bash
+uv run python -m vitlens.server
+```
+
+This redraws the picture above:
 
 ```bash
 uv run python scripts/contact_sheet.py

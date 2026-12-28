@@ -6,15 +6,21 @@ readme = "README.md"
 license = "MIT"
 requires-python = ">=3.12"
 dependencies = [
+    "fastapi>=0.115",
     "matplotlib>=3.9",
     "pillow>=11.0",
+    "python-multipart>=0.0.18",
     "timm>=1.0.20,<1.1",
     "torch>=2.6",
     "torchvision>=0.21",
+    "uvicorn>=0.32",
 ]
 
 [dependency-groups]
-dev = ["pytest>=8.3"]
+dev = [
+    "httpx>=0.28",
+    "pytest>=8.3",
+]
 
 [build-system]
 requires = ["hatchling"]

@@ -35,9 +35,9 @@ def test_pretrained_model(key):
     grid, prefix, layers, heads = GRID_PREFIX_LAYERS_HEADS[key]
     assert (vit.grid, vit.num_prefix) == (grid, prefix)
     info = describe(vit.spec)
-    assert (info.grid, info.layers, info.heads) == (grid, layers, heads)
-    assert info.registers == vit.num_registers
-    assert (info.has_cls, info.has_classifier) == (vit.has_cls, vit.has_classifier)
+    assert (info["grid"], info["layers"], info["heads"]) == (grid, layers, heads)
+    assert info["registers"] == vit.num_registers
+    assert (info["has_cls"], info["has_classifier"]) == (vit.has_cls, vit.has_classifier)
 
     spec = vit.spec
     untouched = timm.create_model(spec.timm_id, pretrained=True, img_size=spec.image_size)

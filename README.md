@@ -1,58 +1,46 @@
-# ViT Attention Explorer
+# vitlens
 
-An interactive tool to visualize and explore Vision Transformer attention patterns. Upload an image and click around to see what different layers and heads are focusing on.
+A small tool for seeing what different vision transformers look at in the same image.
 
-![Demo](assets/demo.png)
+![Last-layer attention for eight models on five images](assets/contact_sheet.png)
 
-## Features
+Each square shows how much attention the model's CLS token pays to each part of the image in the last
+layer. SigLIP 2 has no CLS token, so its column is the average over all patches. Colours are scaled
+separately for each square.
 
-- **Global Rollout**: See the aggregated attention flow across all layers
-- **Layer & Head Selection**: Zoom in on individual layers and attention heads
-- **Interactive Exploration**: Click on any patch in the image to see which other patches attend to it
-- **CLS Token Visualization**: Understand what the model's classification token focuses on
-- **Adjustable Opacity**: Blend the heatmap with the original image
+## Running it
 
-## Getting Started
-
-### Requirements
-
-- Python 3.8+
-- PyTorch
-- Gradio
-- Transformers
-- Pillow
-
-### Installation
+You need [uv](https://docs.astral.sh/uv/). This redraws the picture above, and downloads about 4 GB of
+model weights the first time:
 
 ```bash
-pip install torch torchvision gradio transformers pillow numpy
+uv run python scripts/contact_sheet.py
 ```
 
-### Running the App
+To look at one image yourself:
 
-```bash
-python app.py
+```python
+from PIL import Image
+
+from vitlens.heatmaps import raw_attention
+from vitlens.models import load
+from vitlens.trace import trace
+
+vit = load("dinov3")
+pixels = vit.preprocess(Image.open("samples/corgi.jpg"))
+heatmap = raw_attention(trace(vit, pixels), vit)
 ```
 
-The app will launch at `http://127.0.0.1:7860/` in your browser.
+`uv run pytest` runs the quick tests. `uv run pytest -m slow` checks the real models.
 
-## How to Use
+## Licence
 
-1. **Upload an Image**: Use the upload box to select an image
-2. **Choose Visualization Type**: Select "Rollout" for global attention or a specific layer
-3. **Pick an Attention Head**: If not using Rollout, select which head to visualize (or "Average")
-4. **Explore**:
-   - Click "Visualize CLS Token" to see what the model's classification token attends to
-   - Click on any patch in the image to see what attends *to* that patch
-5. **Adjust Opacity**: Use the slider to blend the heatmap more or less with the original image
-
-## Understanding Attention Rollout
-
-The **Rollout** visualization aggregates attention across all 12 layers to show global attention flow. For each layer, we average attention across all heads, add residual connections to account for skip connections, and multiply with the accumulated flow from previous layers. We also prune the bottom 90% of attention values to reduce noise and highlight dominant patterns. The result is a global map showing which input patches most influence the model's final classification.
-
-## Architecture
-
-- `app.py` - Gradio interface and event handlers
-- `vit_analyzer.py` - ViT model loading and attention computation (includes attention rollout)
-- `visualization.py` - Heatmap generation and blending
-- `config.py` - Configuration (model name, image size, etc.)
+The code is [MIT](LICENSE). The sample images are CC0:
+[balloon](https://commons.wikimedia.org/wiki/File:Red_and_orange_hot_air_balloon_(Unsplash).jpg) by
+Aaron Burden,
+[bicycle](https://commons.wikimedia.org/wiki/File:Old_Bicycle_meets_Designer_(Unsplash).jpg) by Sagar
+Rana, and
+[corgi](https://www.rawpixel.com/image/5923634/photo-image-background-public-domain-dog),
+[geese](https://www.rawpixel.com/image/5938818/geese-and-duck-lake) and
+[sailboat](https://www.rawpixel.com/image/5905788/photo-image-background-public-domain-ocean) from
+rawpixel, listed as CC0 by Openverse.

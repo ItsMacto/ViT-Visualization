@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ViT explorer</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+<div class="layout">
+  <aside class="source">
+    <h1>ViT explorer</h1>
+    <canvas id="reference" width="512" height="512" role="img" aria-label="Input image"></canvas>
+    <div class="images">
+      <div id="thumbs" role="group" aria-label="Images"></div>
+      <label class="upload" data-ready hidden>Upload image<input id="file" type="file" accept="image/*"></label>
+    </div>
+    <p id="image-status" role="status"></p>
+  </aside>
+
+  <div class="controls" role="group" aria-label="Map settings" data-ready hidden>
+    <fieldset id="views"><legend>View</legend><div class="options"></div></fieldset>
+    <div class="field">
+      <label for="depth">Depth</label>
+      <output id="depth-value" for="depth"></output>
+      <input id="depth" type="range" min="0" step="1">
+    </div>
+    <fieldset id="heads"><legend>Head</legend><div class="options"></div></fieldset>
+    <div class="field">
+      <label for="strength">Overlay</label>
+      <output id="strength-value" for="strength"></output>
+      <input id="strength" type="range" min="0" max="100" step="5">
+    </div>
+    <div id="scale-options">
+      <label class="check"><input id="clip" type="checkbox"> Clip brightest 5%</label>
+      <label class="check"><input id="shared" type="checkbox"> Same scale in all panels</label>
+    </div>
+  </div>
+
+  <main>
+    <header data-ready hidden>
+      <nav aria-label="Comparison">
+        <button type="button" data-mode="all">All models</button>
+        <button type="button" data-mode="registers">Registers</button>
+      </nav>
+      <div class="heading">
+        <h2 id="title"></h2>
+        <p id="note"></p>
+      </div>
+      <button type="button" id="unpin">Unpin patch</button>
+    </header>
+    <div id="stage"><p class="notice">Loading models</p></div>
+  </main>
+</div>
+</body>
+</html>
